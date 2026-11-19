@@ -1,14 +1,8 @@
 {
-  "name": "class-score-app",
+  "name": "ai-workshop-checkin",
   "version": "1.0.0",
   "private": true,
-  "description": "课堂汇报匿名评分与教师实时看板",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js",
-    "start:picture-game": "node picture-game-server.js"
-  },
-  "engines": {
-    "node": ">=18"
-  }
+  "type": "module",
+  "engines": { "node": ">=22.16.0" },
+  "scripts": { "start": "node server.mjs", "test": "node scripts/test.mjs" }
 }

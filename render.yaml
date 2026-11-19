@@ -1,10 +1,13 @@
 services:
   - type: web
-    name: class-score-app
-    env: node
+    name: ai-workshop-checkin
+    runtime: node
     plan: free
-    buildCommand: npm install
+    buildCommand: node --version
     startCommand: npm start
+    healthCheckPath: /healthz
     envVars:
-      - key: TEACHER_PIN
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: ADMIN_PASSWORD
         sync: false
