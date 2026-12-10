@@ -73,7 +73,7 @@ async function student() {
   const survey = el('form');
   const msg = status();
   const button = el('button', '提交问卷', { type: 'submit' });
-  const sections = { code: '使用经历', reading: '能力现状', case_lit: '情境任务' };
+  const sections = { code: '使用经历', k_source: '知识判断', reading: '能力自评', l_verify: '素养判断', case_lit: '开放题' };
   for (const q of form.items) {
     if (sections[q.id]) survey.append(el('h2', sections[q.id]));
     survey.append(drawQuestion(q));
@@ -131,6 +131,12 @@ async function dashboard(data) {
     const result = initial || await (await request('/api/teacher/data' + query())).json();
     count.textContent = '当前筛选共 ' + result.rows.length + ' 份答卷';
     list.replaceChildren();
+    const names = {knowledge:'知识',ability:'能力',literacy:'素养'};
+    const summary = Object.entries(names).map(([key,name]) => {
+      const values = result.rows.map(row=>row.score?.totals[key]).filter(Number.isFinite);
+      return name + ' ' + (values.length ? (values.reduce((a,b)=>a+b,0)/values.length).toFixed(1)+'/100（'+values.length+'份）' : '暂无可计分答卷');
+    });
+    list.append(el('p',summary.join('　'),{className:'muted'}));
     for (const row of result.rows) {
       const detail = el('details');
       detail.append(el('summary', row.code + ' · ' + phases[row.phase] + ' v' + row.version + ' · ' + new Date(row.created).toLocaleString('zh-CN')));
@@ -140,7 +146,8 @@ async function dashboard(data) {
         if (q.id === 'code') continue;
         dl.append(el('dt', q.label), el('dd', Array.isArray(answers[q.id]) ? answers[q.id].join('、') : answers[q.id] || '—'));
       }
-      detail.append(dl);
+      const totals = Object.entries(row.score?.totals || {}).map(([key,v])=>names[key]+' '+v+'/100');
+      detail.append(el('p',totals.length?totals.join('　'):'该版本未配置计分'),dl);
       list.append(detail);
     }
   }
@@ -200,3 +207,4 @@ function teacher() {
 }
 if (location.pathname === '/teacher') teacher();
 else student().catch(error => app.replaceChildren(header('暂时无法打开问卷', error.message)));
+
