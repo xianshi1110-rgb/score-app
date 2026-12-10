@@ -1,4 +1,4 @@
-const dimensions = {knowledge:'知识',ability:'能力',literacy:'素养'};
+const dimensions = {knowledge:'知识',ability:'能力',web_ability:'网页 AI 能力',agent_ability:'AI Agent 能力',literacy:'素养'};
 function score(form, answers) {
   const scale = form?.scoring;
   if (!scale || scale.method !== 'dimension-percent-v1') return null;

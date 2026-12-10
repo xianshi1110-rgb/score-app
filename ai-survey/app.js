@@ -73,7 +73,7 @@ async function student() {
   const survey = el('form');
   const msg = status();
   const button = el('button', '提交问卷', { type: 'submit' });
-  const sections = { code: '使用经历', k_source: '知识判断', reading: '能力自评', l_verify: '素养判断', case_lit: '开放题' };
+  const sections = { code: '使用经历', k_source: '知识判断', reading: '能力自评', web_reading: '网页对话式 AI 能力', agent_reading: 'AI Agent 能力', web_frequency: '网页对话式 AI 使用经历', agent_frequency: 'AI Agent 使用经历', l_verify: '素养判断', case_lit: '开放题' };
   for (const q of form.items) {
     if (sections[q.id]) survey.append(el('h2', sections[q.id]));
     survey.append(drawQuestion(q));
@@ -131,7 +131,7 @@ async function dashboard(data) {
     const result = initial || await (await request('/api/teacher/data' + query())).json();
     count.textContent = '当前筛选共 ' + result.rows.length + ' 份答卷';
     list.replaceChildren();
-    const names = {knowledge:'知识',ability:'能力',literacy:'素养'};
+    const names = {knowledge:'知识',ability:'能力',web_ability:'网页 AI 能力',agent_ability:'AI Agent 能力',literacy:'素养'};
     const summary = Object.entries(names).map(([key,name]) => {
       const values = result.rows.map(row=>row.score?.totals[key]).filter(Number.isFinite);
       return name + ' ' + (values.length ? (values.reduce((a,b)=>a+b,0)/values.length).toFixed(1)+'/100（'+values.length+'份）' : '暂无可计分答卷');
