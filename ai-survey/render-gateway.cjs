@@ -34,6 +34,22 @@ http.createServer(async (req, res) => {
         chunks.push(chunk);
       }
     }
+    if (url.pathname === '/api/submit' && url.searchParams.get('phase') === 'post') {
+      let payload;
+      try {
+        payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      } catch {
+        return reply(res,400,'提交格式无效');
+      }
+      const helpful = payload?.answers?.feedback_helpful;
+      const priorities = payload?.answers?.feedback_priorities;
+      const exclusive = ['我未实际使用 AI 智能体', '我使用过，但暂未感到有帮助'];
+      if ((Array.isArray(helpful) && (helpful.length > 2 ||
+          (helpful.length > 1 && helpful.some(value => exclusive.includes(value))))) ||
+          (Array.isArray(priorities) && priorities.length > 2)) {
+        return reply(res,400,'第 18 题和第 20 题最多选两项，第 18 题最后两项需单独选择。');
+      }
+    }
     const target = new URL(upstream);
     target.pathname = url.pathname==='/api/teacher/export' ? '/api/teacher/data' : url.pathname;
     target.search = url.search;

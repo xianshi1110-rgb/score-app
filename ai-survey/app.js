@@ -35,6 +35,20 @@ function header(title, intro) {
   return node;
 }
 
+function drawPracticeMatrix(items) {
+  const block = el('fieldset');
+  block.append(el('legend', '17．在本轮三周的集中实践中，以下三项任务你亲手做到了哪一步？'));
+  for (const q of items.filter(item => item.id.startsWith('practice_'))) {
+    const [label, control] = select(q.label, [['', '请选择'], ...q.options.map(option => [option, option])]);
+    control.name = q.id;
+    control.required = true;
+    const row = el('p');
+    row.append(label);
+    block.append(row);
+  }
+  return block;
+}
+
 function drawQuestion(q) {
   const field = el('fieldset');
   if (q.type === 'code' || q.type === 'text') {
@@ -56,11 +70,22 @@ function drawQuestion(q) {
     if (q.type === 'multi') {
       field.addEventListener('change', event => {
         if (!event.target.checked) return;
-        const excluded = ['未使用', '没用过'];
+        const excluded = q.exclusiveOptions || ['未使用', '没用过'];
         for (const input of field.querySelectorAll('input')) {
           if (input !== event.target && (excluded.includes(input.value) || excluded.includes(event.target.value))) input.checked = false;
         }
+        if (q.maxSelections && field.querySelectorAll('input:checked').length > q.maxSelections) {
+          event.target.checked = false;
+          field.querySelector('output').textContent = '此题最多选 ' + q.maxSelections + ' 项。';
+        } else if (q.maxSelections) {
+          field.querySelector('output').textContent = '';
+        }
       });
+      if (q.maxSelections) {
+        const message = el('output');
+        message.setAttribute('aria-live', 'polite');
+        field.append(message);
+      }
     }
   }
   return field;
@@ -73,8 +98,10 @@ async function student() {
   const survey = el('form');
   const msg = status();
   const button = el('button', '提交问卷', { type: 'submit' });
-  const sections = { code: '使用经历', k_source: '知识判断', reading: '能力自评', web_reading: '网页对话式 AI 能力', agent_reading: 'AI Agent 能力', web_frequency: '网页对话式 AI 使用经历', agent_frequency: 'AI Agent 使用经历', l_verify: '素养判断', case_lit: '开放题' };
+  const sections = { code: '使用经历', k_source: '知识判断', reading: '能力自评', web_reading: '网页对话式 AI 能力', agent_reading: 'AI Agent 能力', web_frequency: '网页对话式 AI 使用经历', agent_frequency: 'AI Agent 使用经历', l_verify: '素养判断', case_lit: '开放题', transfer_challenge: '新情境判断' };
   for (const q of form.items) {
+    if (q.id === 'practice_survey') survey.append(el('h2','三周集中实践与课程反馈'), drawPracticeMatrix(form.items));
+    if (q.id.startsWith('practice_')) continue;
     if (sections[q.id]) survey.append(el('h2', sections[q.id]));
     survey.append(drawQuestion(q));
   }
@@ -94,7 +121,7 @@ async function student() {
       await request('/api/submit?phase=' + encodeURIComponent(phase), {
         method: 'POST', body: JSON.stringify({ version, answers }),
       });
-      app.replaceChildren(header('问卷已提交', '请保留学习编号，后测使用同一个编号。'));
+      app.replaceChildren(header('问卷已提交', phase === 'post' ? '已记录你的课程后测与反馈。' : '请保留学习编号，后测使用同一个编号。'));
     } catch (error) {
       msg.textContent = error.message;
       button.disabled = false;
@@ -131,7 +158,7 @@ async function dashboard(data) {
     const result = initial || await (await request('/api/teacher/data' + query())).json();
     count.textContent = '当前筛选共 ' + result.rows.length + ' 份答卷';
     list.replaceChildren();
-    const names = {knowledge:'知识',ability:'能力',web_ability:'网页 AI 能力',agent_ability:'AI Agent 能力',literacy:'素养'};
+    const names = {knowledge:'知识',ability:'能力',web_ability:'网页 AI 能力',agent_ability:'AI Agent 能力',literacy:'素养',transfer:'迁移挑战'};
     const summary = Object.entries(names).map(([key,name]) => {
       const values = result.rows.map(row=>row.score?.totals[key]).filter(Number.isFinite);
       return name + ' ' + (values.length ? (values.reduce((a,b)=>a+b,0)/values.length).toFixed(1)+'/100（'+values.length+'份）' : '暂无可计分答卷');
